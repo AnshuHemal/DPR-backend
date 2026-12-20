@@ -1,22 +1,22 @@
-﻿# DPR API
+# DPR API
 
 Express + MongoDB Atlas (Mongoose) API for the DPR app. Runs locally with `npm run dev` and deploys to
 [Vercel](https://vercel.com) as a serverless function.
 
 ```
 server/
-â”œâ”€â”€ api/index.js        Vercel function entry (loads the compiled dist/vercel.js)
-â”œâ”€â”€ src/
-â”‚   â”œâ”€â”€ index.ts        Local entry: connects to MongoDB, then listens on PORT
-â”‚   â”œâ”€â”€ vercel.ts       Vercel entry: connects (reusing the connection) and runs Express
-â”‚   â”œâ”€â”€ app.ts          Express app and routes
-â”‚   â”œâ”€â”€ config/         env validation (zod) and the MongoDB connection
-â”‚   â”œâ”€â”€ middleware/     auth (JWT) and error handling
-â”‚   â”œâ”€â”€ models/         Mongoose models
-â”‚   â””â”€â”€ routes/         auth, machines, dies, die-options, production-logs, dashboard, reports, health
-â”œâ”€â”€ public/robots.txt   Keeps search engines away from the API
-â”œâ”€â”€ vercel.json         Build command, rewrites and function settings
-â””â”€â”€ .env.example        Every setting the server reads
+├── api/index.js        Vercel function entry (loads the compiled dist/vercel.js)
+├── src/
+│   ├── index.ts        Local entry: connects to MongoDB, then listens on PORT
+│   ├── vercel.ts       Vercel entry: connects (reusing the connection) and runs Express
+│   ├── app.ts          Express app and routes
+│   ├── config/         env validation (zod) and the MongoDB connection
+│   ├── middleware/     auth (JWT) and error handling
+│   ├── models/         Mongoose models
+│   └── routes/         auth, machines, dies, die-options, production-logs, dashboard, reports, health
+├── public/robots.txt   Keeps search engines away from the API
+├── vercel.json         Build command, rewrites and function settings
+└── .env.example        Every setting the server reads
 ```
 
 ## Settings (environment variables)
