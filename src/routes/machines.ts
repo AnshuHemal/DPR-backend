@@ -73,7 +73,7 @@ router.put('/:id', async (req, res, next) => {
     const machine = await Machine.findByIdAndUpdate(
       id,
       { name, nameKey: name.toLowerCase() },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     ).lean();
     if (!machine) {
       res.status(404).json(notFoundMessage);

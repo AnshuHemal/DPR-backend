@@ -114,7 +114,7 @@ router.put('/:id', async (req, res, next) => {
     const die = await Die.findByIdAndUpdate(
       id,
       { ...parsed.data, dieKey: makeDieKey(parsed.data) },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     ).lean();
     if (!die) {
       res.status(404).json(notFound);

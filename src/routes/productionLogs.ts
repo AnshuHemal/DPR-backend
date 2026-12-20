@@ -195,7 +195,7 @@ router.put('/:id', async (req, res, next) => {
         remarks: input.remarks,
         ...resolved.snapshot,
       },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     ).lean();
     if (!log) {
       res.status(404).json(notFound);

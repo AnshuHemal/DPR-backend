@@ -13,8 +13,12 @@ const schema = z.object({
   MONGODB_DB_NAME: z.string().default('dpr'),
   /** Optional comma-separated DNS servers for looking up the mongodb+srv:// address, e.g. "1.1.1.1,8.8.8.8". */
   DNS_SERVERS: z.string().optional(),
-  ADMIN_USERNAME: z.string().min(1, 'ADMIN_USERNAME is required'),
-  ADMIN_PASSWORD: z.string().min(8, 'ADMIN_PASSWORD must be at least 8 characters'),
+  /**
+   * Only used once: if the database has no users yet, the first sign-in creates this account from these two values.
+   * After that the account lives in MongoDB and these are ignored (change the password in the app instead).
+   */
+  ADMIN_USERNAME: z.string().min(1).optional(),
+  ADMIN_PASSWORD: z.string().min(8, 'ADMIN_PASSWORD must be at least 8 characters').optional(),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),
   CORS_ORIGIN: z.string().default('*'),

@@ -11,7 +11,8 @@ server/
 │   ├── vercel.ts       Vercel entry: connects (reusing the connection) and runs Express
 │   ├── app.ts          Express app and routes
 │   ├── config/         env validation (zod) and the MongoDB connection
-│   ├── middleware/     auth (JWT) and error handling
+│   ├── middleware/     auth (JWT scopes, account check) and error handling
+│   ├── cli/            `npm run user`: account administration
 │   ├── models/         Mongoose models
 │   └── routes/         auth, machines, dies, die-options, production-logs, dashboard, reports, health
 ├── public/robots.txt   Keeps search engines away from the API
@@ -25,8 +26,8 @@ server/
 | --- | --- | --- |
 | `MONGODB_URI` | yes | Atlas connection string (`mongodb+srv://user:password@cluster.../`) |
 | `MONGODB_DB_NAME` | no | Defaults to `dpr` |
-| `ADMIN_USERNAME` | yes | The one account that can sign in |
-| `ADMIN_PASSWORD` | yes | At least 8 characters; use a strong one |
+| `ADMIN_USERNAME` | first run only | Creates the first account in MongoDB when there are no users yet (see Accounts below) |
+| `ADMIN_PASSWORD` | first run only | At least 8 characters; ignored once any account exists |
 | `JWT_SECRET` | yes | At least 32 characters. Changing it signs everyone out |
 | `JWT_EXPIRES_IN` | no | Session length, default `7d` |
 | `CORS_ORIGIN` | no | `*` (default) or a comma-separated list of origins |
@@ -37,6 +38,33 @@ Generate a `JWT_SECRET`:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+## Accounts, passwords and the MPIN
+
+Accounts live in MongoDB (the `users` collection), not in the environment.
+
+- **Passwords and MPINs are stored as scrypt hashes**, never in plain text.
+- **Signing in has two steps.** `POST /api/auth/login` checks the username and password and tells the app what is
+  next: create an MPIN (`mpin-setup`) or enter the existing one (`mpin-verify`). It returns a 10-minute "pre" token
+  that only the MPIN endpoints accept. The real session token is issued once the MPIN step succeeds.
+- **The MPIN is stored per account**, so it survives sign-out and works on every device. Reopening the app asks for
+  it again (`POST /api/auth/mpin/verify` with the saved session).
+- **Attempt limit:** 5 wrong MPINs lock the account for 15 minutes. The counter is in MongoDB and attempts are
+  reserved before they are checked, so parallel guesses can't get around it. "Forgot MPIN?" in the app asks for the
+  password and then a new MPIN (`POST /api/auth/mpin/reset`), which also lifts a lock.
+- **Changing the password** (`POST /api/auth/password/change`) signs the account out of every other device.
+- **First account:** the very first sign-in after deploying creates the account from `ADMIN_USERNAME` and
+  `ADMIN_PASSWORD` if the database has no users yet. After that those two variables are ignored (you may delete them
+  from Vercel), and the password is changed in the app (Settings, Change password).
+
+Manage accounts from the command line (run in this folder, with `.env` filled in):
+
+```bash
+npm run user -- list
+npm run user -- create <username>          # asks for the password
+npm run user -- set-password <username>    # e.g. if you forgot it; signs that user out everywhere
+npm run user -- reset-mpin <username>      # clears the MPIN and any lock; a new one is created at next sign-in
 ```
 
 ## Run locally
@@ -68,12 +96,12 @@ git push -u origin master
 2. **Vercel, Add New, Project:** import the git repository.
    - Framework Preset: **Other**. Root Directory: the repository root (this folder).
    - Leave Build/Output settings alone: `vercel.json` already sets them.
-3. **Environment Variables** (Settings): add `MONGODB_URI`, `MONGODB_DB_NAME`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`,
-   `JWT_SECRET` and `JWT_EXPIRES_IN`. Do not add `PORT` or `DNS_SERVERS`.
+3. **Environment Variables** (Settings): add `MONGODB_URI`, `MONGODB_DB_NAME`, `JWT_SECRET` and `JWT_EXPIRES_IN`, plus
+   `ADMIN_USERNAME` and `ADMIN_PASSWORD` for the first sign-in (see Accounts). Do not add `PORT` or `DNS_SERVERS`.
 4. **Deploy**, then open `https://<your-project>.vercel.app/api/health`. You should see
    `{"status":"ok","database":"connected"}`.
-5. **Region** (Settings, Functions, Function Region): pick the one closest to your Atlas cluster (for Mumbai,
-   `bom1`) so database calls are fast.
+5. **Region:** `vercel.json` pins the function to `bom1` (Mumbai) so it sits next to an Atlas cluster in India.
+   If your cluster is elsewhere, change `regions` there to the closest Vercel region.
 6. **Use the production URL** (`<project>.vercel.app`) in the app, not the per-deployment links. Preview links can sit
    behind Vercel's login page.
 7. Rebuild the app with that address (from the app's project folder):

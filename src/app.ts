@@ -23,6 +23,11 @@ export function createApp() {
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGIN === '*' ? true : env.CORS_ORIGIN.split(',') }));
   app.use(express.json({ limit: '100kb' }));
+  // Private data: tell proxies and clients never to store API responses.
+  app.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
   app.get('/', (_req, res) => {
     res.json({ service: 'dpr-api', status: 'ok' });
